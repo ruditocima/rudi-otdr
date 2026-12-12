@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTDR-Rudi</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #0b1220;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      background: linear-gradient(135deg, #0284c7, #22c55e);
+      color: #fff;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+    }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 700; }
+    .brand small { display: block; color: var(--muted); font-size: 11px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s ease;
+    }
+    .btn:hover { background: var(--surface-2); border-color: #475569; }
+    .btn-primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-success { background: #15803d; border-color: #22c55e; color: #fff; }
+    .btn-success:hover { background: #166534; }
+    .btn-warn { background: #b45309; border-color: #f59e0b; color: #fff; }
+    .btn-warn:hover { background: #92400e; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    .btn-danger { background: #991b1b; border-color: #ef4444; color: #fff; }
+    .btn-danger:hover { background: #7f1d1d; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1700px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.45);
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-body { padding: 12px 14px; }
+
+    .tabs { display: flex; border-bottom: 1px solid var(--border); background: #162032; }
+    .tab-btn {
+      flex: 1;
+      padding: 9px 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .form-group { margin-bottom: 10px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .checkbox-row input { width: auto; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+    .workspace { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-value { font-size: 15px; font-weight: 700; color: var(--accent); margin-top: 2px; }
+    .stat-value.green { color: var(--accent-2); }
+
+    .chart-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.45);
+      border-bottom: 1px solid var(--border);
+    }
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      background: #090e1a;
+      user-select: none;
+    }
+    canvas#otdrCanvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+    .marker-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 8px 14px;
+      background: #131c2e;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .marker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+    }
+    .dot-a { width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; display: inline-block; }
+    .dot-b { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; display: inline-block; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: rgba(15, 23, 42, 0.55);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    tr:hover td { background: rgba(56, 189, 248, 0.05); }
+    .badge { padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+    .badge-refl { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .badge-loss { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .badge-eof { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 132, 199, 0.25);
+      backdrop-filter: blur(4px);
+      border: 3px dashed #38bdf8;
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .drop-overlay.show { display: flex; }
+
+    .print-report-header { display: none; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      z-index: 300;
+      display: none;
+      font-weight: 600;
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      body { background: #fff !important; color: #000 !important; font-size: 10.5px; }
+      .topbar, .editor-col, .chart-toolbar, .no-print, .toast { display: none !important; }
+      .layout { display: block; padding: 0; }
+      .panel, .stat-card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000 !important;
+        box-shadow: none !important;
+        border-radius: 4px !important;
+        margin-bottom: 8px;
+      }
+      .panel-header {
+        background: #f1f5f9 !important;
+        color: #000 !important;
+        border-bottom: 1px solid #cbd5e1 !important;
+        padding: 5px 10px;
+      }
+      .print-report-header {
+        display: block !important;
+        border: 1.5px solid #0f172a;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        border-radius: 4px;
+      }
+      .print-title-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #94a3b8;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+      }
+      .print-title-row h2 { margin: 0; font-size: 16px; color: #0f172a; }
+      .print-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px 12px;
+        font-size: 10.5px;
+      }
+      .chart-wrap { height: 270px !important; background: #fff !important; }
+      .marker-bar {
+        background: #f8fafc !important;
+        color: #000 !important;
+        border-top: 1px solid #cbd5e1 !important;
+      }
+      .marker-pill { border-color: #cbd5e1 !important; color: #000 !important; }
+      .stat-label { color: #475569 !important; }
+      .stat-value { color: #0369a1 !important; font-size: 12.5px; }
+      th { background: #f1f5f9 !important; color: #000 !important; border-bottom: 1.5px solid #64748b !important; }
+      td { color: #000 !important; border-bottom: 1px solid #e2e8f0 !important; padding: 4px 6px; }
+      .badge { border: 1px solid #94a3b8; color: #000 !important; background: #f8fafc !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="drop-overlay" id="dropOverlay">Lepaskan file .SOR di sini untuk membuka</div>
+<div class="toast" id="toast"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge">OTDR PRO</div>
+    <div>
+      <h1>PT. Acero Cetha Metalindo</h1>
+      <small id="fileStatus">OTDR Viewer | by. Rudi Div-YOFC</small>
+    </div>
+  </div>
+  <div class="actions">
+    <input type="file" id="sorFileInput" accept=".sor,.SOR" style="display:none" />
+    <button class="btn btn-primary" onclick="document.getElementById('sorFileInput').click()">📂 Buka File .SOR</button>
+    <button class="btn" onclick="createDemoTrace()">⚡ Buat Kurva Baru</button>
+    <button class="btn btn-success" onclick="exportSOR()">💾 Simpan / Export .SOR</button>
+    <button class="btn" onclick="exportCSV()">📊 Export CSV</button>
+    <button class="btn btn-warn" onclick="printReport()">🖨️ Cetak / PDF</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="editor-col">
+    <div class="panel">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tabTimeLen', this)">Waktu & Panjang</button>
+        <button class="tab-btn" onclick="switchTab('tabParams', this)">Info & Instrumen</button>
+        <button class="tab-btn" onclick="switchTab('tabEvents', this)">Edit Event</button>
+      </div>
+
+      <!-- TAB 1 -->
+      <div class="panel-body tab-content active" id="tabTimeLen">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Tanggal Pengukuran</label>
+            <input type="date" id="edDate" />
+          </div>
+          <div class="form-group">
+            <label>Jam Pengukuran (HH:MM:SS)</label>
+            <input type="time" step="1" id="edTime" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Standar Penyimpanan Jam di .SOR</label>
+          <select id="edTzMode">
+            <option value="local">Waktu Lokal PC (WIB/WITA/WIT)</option>
+            <option value="utc">UTC / Raw Timestamp (tanpa geser zona waktu)</option>
+          </select>
+         </div>
+
+        <div class="divider"></div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Panjang Kabel Target (km)</label>
+            <input type="number" step="0.00001" min="0.01" id="edLengthKm" />
+          </div>
+          <div class="form-group">
+            <label>Panjang Kabel (meter)</label>
+            <input type="number" step="0.01" min="10" id="edLengthM" />
+          </div>
+        </div>
+
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <button type="button" class="btn btn-sm" style="flex:1; justify-content:center;" onclick="setLengthFromCursor('A')">
+            📍 Ambil dari Kursor A
+          </button>
+          <button type="button" class="btn btn-sm" style="flex:1; justify-content:center;" onclick="setLengthFromCursor('B')">
+            📍 Ambil dari Kursor B
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label>Mode Penyesuaian Kurva</label>
+          <select id="edScaleMode">
+            <option value="trim_extend">Potong / Perpanjang Ujung (Hapus kurva & event setelah target)</option>
+            <option value="proportional">Proporsional (Skala seluruh kurva asli & posisi event)</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Redaman Kabel (dB/km)</label>
+            <input type="number" step="0.005" min="0.1" max="3.0" id="edAttenPerKm" value="0.350" />
+          </div>
+          <div class="form-group">
+            <label>Rentang Scan / Range (km)</label>
+            <input type="number" step="0.01" min="0.2" id="edRangeKm" />
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="edAutoLoss" />
+          <span>Sesuaikan slope kemiringan kurva ke redaman dB/km baru</span>
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="edAutoRange" checked />
+          <span>Otomatis sesuaikan Range Scan (≈ 1.25× panjang kabel)</span>
+        </label>
+
+        <button class="btn btn-primary" style="width:100%; justify-content:center; margin-top:6px;" onclick="applyDateTimeAndLength()">
+          ✅ Terapkan
+        </button>
+
+        <div class="divider"></div>
+        <div class="hint">
+          <strong>Mode Potong Ujung:</strong> Kurva dari 0 km s/d panjang target tetap dipertahankan utuh. Grafik pantulan / event setelah titik target dihapus dan langsung membentuk <em>noise floor</em> asli di belakangnya.
+        </div>
+      </div>
+
+      <!-- TAB 2 -->
+      <div class="panel-body tab-content" id="tabParams">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Cable ID / Nama Link</label>
+            <input type="text" id="edCableId" />
+          </div>
+          <div class="form-group">
+            <label>Fiber / Core ID</label>
+            <input type="text" id="edFiberId" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Lokasi A (Start)</label>
+            <input type="text" id="edLocA" />
+          </div>
+          <div class="form-group">
+            <label>Lokasi B (End)</label>
+            <input type="text" id="edLocB" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Operator / Teknisi</label>
+            <input type="text" id="edOperator" />
+          </div>
+          <div class="form-group">
+            <label>Tipe Serat (ITU-T)</label>
+            <select id="edFiberType">
+              <option value="652">G.652 (Single-Mode Std)</option>
+              <option value="655">G.655 (NZ-DSF)</option>
+              <option value="657">G.657 (Bend Insensitive)</option>
+              <option value="651">G.651 (Multi-Mode)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Wavelength (nm)</label>
+            <select id="edWavelength">
+              <option value="1310">1310 nm</option>
+              <option value="1550">1550 nm</option>
+              <option value="1625">1625 nm</option>
+              <option value="1490">1490 nm</option>
+              <option value="850">850 nm</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Pulse Width (ns)</label>
+            <input type="number" step="5" min="3" id="edPulseWidth" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Indeks Bias (IOR)</label>
+            <input type="number" step="0.0001" min="1.4000" max="1.6000" id="edIor" />
+          </div>
+          <div class="form-group">
+            <label>Averages</label>
+            <input type="number" step="100" min="1" id="edAverages" />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Supplier / Merk OTDR</label>
+            <input type="text" id="edSupplier" />
+          </div>
+          <div class="form-group">
+            <label>Model Instrumen</label>
+            <input type="text" id="edModel" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Serial Number</label>
+            <input type="text" id="edSerial" />
+          </div>
+          <div class="form-group">
+            <label>Software Version</label>
+            <input type="text" id="edSwVer" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Komentar / Catatan</label>
+          <input type="text" id="edComments" />
+        </div>
+        <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="applyMetadata()">
+          💾 Perbarui Info & Parameter
+        </button>
+      </div>
+
+      <!-- TAB 3 -->
+      <div class="panel-body tab-content" id="tabEvents">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Jarak Event (km)</label>
+            <input type="number" step="0.00001" min="0.01" id="newEvDist" placeholder="cth: 1.25000" />
+          </div>
+          <div class="form-group">
+            <label>Tipe Event</label>
+            <select id="newEvType">
+              <option value="0A9999LS">Splice / Sambungan (Non-Reflective)</option>
+              <option value="1A9999LS">Connector / APC-UPC (Reflective)</option>
+              <option value="0M9999LS">Macrobend / Tekukan</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Event Loss (dB)</label>
+            <input type="number" step="0.01" id="newEvLoss" value="0.15" />
+          </div>
+          <div class="form-group">
+            <label>Reflectance (dB, negatif)</label>
+            <input type="number" step="0.5" max="0" id="newEvRefl" value="-45.0" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Keterangan Event</label>
+          <input type="text" id="newEvComment" placeholder="cth: Joint Closure 01" />
+        </div>
+        <button class="btn btn-success" style="width:100%; justify-content:center;" onclick="addCustomEvent()">
+          ➕ Tambah Event & Sisipkan ke Kurva
+        </button>
+        <div class="divider"></div>
+        <div class="hint">
+          Menambah atau menghapus event di sini akan menyisipkan/menghapus langkah redaman & pantulan langsung di atas pola kurva yang ada.
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <section class="workspace">
+    <div class="print-report-header">
+      <div class="print-title-row">
+        <h2>OTDR MEASUREMENT & TRACE REPORT</h2>
+        <div id="prFileName" style="font-weight:700;">trace.sor</div>
+      </div>
+      <div class="print-meta-grid" id="prMetaGrid"></div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="stat-card">
+        <div class="stat-label">Panjang Kabel (EOF)</div>
+        <div class="stat-value green" id="stLength">0.00000 km</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Loss</div>
+        <div class="stat-value" id="stTotalLoss">0.000 dB</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Redaman Rata-rata</div>
+        <div class="stat-value" id="stAvgSlope">0.000 dB/km</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Wavelength / Pulse</div>
+        <div class="stat-value" id="stWavePulse">1550 nm / 100 ns</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tanggal & Jam Tes</div>
+        <div class="stat-value" style="font-size:12.5px;" id="stDateTime">-</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="chart-toolbar">
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <button class="btn btn-sm" onclick="zoomChart(0.65)">🔍+ Zoom In</button>
+          <button class="btn btn-sm" onclick="zoomChart(1.4)">🔍- Zoom Out</button>
+          <button class="btn btn-sm" onclick="resetZoom()">⟲ Reset Fit</button>
+          <button class="btn btn-sm" onclick="panChart(-0.15)">◀ Geser</button>
+          <button class="btn btn-sm" onclick="panChart(0.15)">Geser ▶</button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <select id="yAxisMode" onchange="drawTrace()" style="width:auto; padding:4px 8px; font-size:11px;">
+            <option value="noise">Sumbu Y: 0 dB di Noise Floor (Ala OTDR Analyse)</option>
+            <option value="top">Sumbu Y: 0 dB di Awal Fiber (Loss Negatif)</option>
+          </select>
+          <label class="checkbox-row" style="margin:0; font-size:11px;">
+            <input type="checkbox" id="showEventsOnChart" checked onchange="drawTrace()" />
+            <span>Tampilkan Event</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="otdrCanvas"></canvas>
+      </div>
+
+      <div class="marker-bar">
+        <div class="marker-pill"><span class="dot-a"></span> <strong>Kursor A:</strong> <span id="mkA">0.00000 km | 0.00 dB</span></div>
+        <div class="marker-pill"><span class="dot-b"></span> <strong>Kursor B:</strong> <span id="mkB">0.00000 km | 0.00 dB</span></div>
+        <div class="marker-pill"><strong>Δ Jarak (A–B):</strong> <span id="mkDist">0.00000 km</span></div>
+        <div class="marker-pill"><strong>Δ Loss (A–B):</strong> <span id="mkLoss">0.000 dB</span></div>
+        <div class="marker-pill"><strong>Slope (A–B):</strong> <span id="mkSlope">0.000 dB/km</span></div>
+        <span class="hint no-print" style="margin-left:auto;">Geser garis A (biru) / B (oranye) di grafik • Scroll untuk zoom</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span>Tabel Event (Key Events)</span>
+        <span id="evCountBadge" style="font-size:11px; color:var(--muted);">0 Events</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Tipe</th>
+              <th>Jarak (km)</th>
+              <th>Segmen (km)</th>
+              <th>Slope (dB/km)</th>
+              <th>Loss (dB)</th>
+              <th>Reflectance (dB)</th>
+              <th>Cum. Loss (dB)</th>
+              <th>Keterangan</th>
+              <th class="no-print">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="eventTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const C_VACUUM = 299792458;
+let sorModel = null;
+let viewState = {
+  xMin: 0, xMax: 10, yMin: -2, yMax: 45,
+  cursorA: 0.5, cursorB: 2.0, dragging: null
+};
+
+function time01nsToKm(time01ns, ior) {
+  return ((time01ns * 1e-10) * (C_VACUUM / ior)) / 1000;
+}
+function kmToTime01ns(km, ior) {
+  return Math.max(0, Math.round(((km * 1000) / (C_VACUUM / ior)) * 1e10));
+}
+function sampleSpacingToDxKm(spacingRaw, ior) {
+  return (spacingRaw * 1e-14 * (C_VACUUM / ior)) / 1000;
+}
+function dxKmToSampleSpacing(dxKm, ior) {
+  return Math.max(1, Math.round(((dxKm * 1000) / (C_VACUUM / ior)) * 1e14));
+}
+
+function crc16CCITTFalse(uint8Arr) {
+  let crc = 0xFFFF;
+  for (let i = 0; i < uint8Arr.length; i++) {
+    crc ^= (uint8Arr[i] << 8);
+    for (let j = 0; j < 8; j++) {
+      if (crc & 0x8000) crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+      else crc = (crc << 1) & 0xFFFF;
+    }
+  }
+  return crc & 0xFFFF;
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = 'none'; }, 3400);
+}
+
+class BinReader {
+  constructor(buffer) {
+    this.u8 = new Uint8Array(buffer);
+    this.dv = new DataView(buffer);
+    this.pos = 0;
+  }
+  readStr(len) {
+    let s = '';
+    for (let i = 0; i < len && this.pos < this.u8.length; i++) {
+      const c = this.u8[this.pos++];
+      if (c !== 0) s += String.fromCharCode(c);
+    }
+    return s;
+  }
+  readCStr(maxPos = this.u8.length) {
+    const bytes = [];
+    while (this.pos < maxPos && this.pos < this.u8.length) {
+      const b = this.u8[this.pos++];
+      if (b === 0) break;
+      bytes.push(b);
+    }
+    try { return new TextDecoder('utf-8').decode(new Uint8Array(bytes)); }
+    catch { return String.fromCharCode(...bytes); }
+  }
+  u16() { const v = this.dv.getUint16(this.pos, true); this.pos += 2; return v; }
+  i16() { const v = this.dv.getInt16(this.pos, true); this.pos += 2; return v; }
+  u32() { const v = this.dv.getUint32(this.pos, true); this.pos += 4; return v; }
+  i32() { const v = this.dv.getInt32(this.pos, true); this.pos += 4; return v; }
+  skipHeaderIfMatch(name) {
+    const target = name + '\0';
+    if (this.pos + target.length <= this.u8.length) {
+      let match = true;
+      for (let i = 0; i < target.length; i++) {
+        if (this.u8[this.pos + i] !== target.charCodeAt(i)) { match = false; break; }
+      }
+      if (match) { this.pos += target.length; return true; }
+    }
+    return false;
+  }
+}
+
+class BinWriter {
+  constructor() { this.chunks = []; this.len = 0; }
+  str(s) { const enc = new TextEncoder().encode(s || ''); this.chunks.push(enc); this.len += enc.length; }
+  cstr(s) { this.str(s); this.u8(0); }
+  fixedStr(s, n) {
+    const b = new Uint8Array(n);
+    for (let i = 0; i < n && i < (s || '').length; i++) b[i] = s.charCodeAt(i) & 0xFF;
+    this.chunks.push(b); this.len += n;
+  }
+  u8(v) { const b = new Uint8Array([v & 0xFF]); this.chunks.push(b); this.len += 1; }
+  u16(v) { const b = new ArrayBuffer(2); new DataView(b).setUint16(0, v >>> 0, true); this.chunks.push(new Uint8Array(b)); this.len += 2; }
+  i16(v) { const b = new ArrayBuffer(2); new DataView(b).setInt16(0, Math.round(v), true); this.chunks.push(new Uint8Array(b)); this.len += 2; }
+  u32(v) { const b = new ArrayBuffer(4); new DataView(b).setUint32(0, v >>> 0, true); this.chunks.push(new Uint8Array(b)); this.len += 4; }
+  i32(v) { const b = new ArrayBuffer(4); new DataView(b).setInt32(0, Math.round(v), true); this.chunks.push(new Uint8Array(b)); this.len += 4; }
+  bytes(u8arr) { this.chunks.push(u8arr); this.len += u8arr.length; }
+  toUint8Array() {
+    const out = new Uint8Array(this.len);
+    let off = 0;
+    for (const c of this.chunks) { out.set(c, off); off += c.length; }
+    return out;
+  }
+}
+
+function parseSOR(arrayBuffer, fileName) {
+  const r = new BinReader(arrayBuffer);
+  const isV2 = r.skipHeaderIfMatch('Map');
+  const formatVersion = isV2 ? 2 : 1;
+  r.u16(); // mapRev
+  const mapSize = r.u32();
+  const numBlocks = r.u16();
+
+  const blockEntries = [];
+  for (let i = 0; i < numBlocks - 1; i++) {
+    const name = r.readCStr(mapSize);
+    const rev = r.u16();
+    const size = r.u32();
+    blockEntries.push({ name, rev, size });
+  }
+
+  let offset = mapSize;
+  const blockSlices = {};
+  for (const b of blockEntries) {
+    blockSlices[b.name] = { start: offset, end: Math.min(arrayBuffer.byteLength, offset + b.size), rev: b.rev };
+    offset += b.size;
+  }
+
+  const model = {
+    fileName: fileName || 'trace.sor',
+    version: formatVersion,
+    gen: {
+      lang: 'EN', cableId: 'CABLE-01', fiberId: 'CORE-01', fiberType: 652,
+      wavelengthNm: 1550, locA: 'OLT / POP-A', locB: 'ODP / POP-B',
+      cableCode: 'SMF-28', buildCond: 'BC', userOffset: 0, userOffsetDist: 0,
+      operator: 'Teknisi FO', comments: ''
+    },
+    sup: {
+      supplier: 'OTDR Studio', otdrName: 'Universal OTDR', serial: 'SN00001',
+      moduleName: 'SM-1310/1550', moduleSerial: 'MOD001', swVersion: 'Ver8.20', other: ''
+    },
+    fxd: {
+      timestamp: Math.floor(Date.now() / 1000),
+      units: 'mt', wavelengthNm: 1550, acqOffset: 0, acqOffsetDist: 0,
+      pulseWidthNs: 100, sampleSpacingRaw: 156173, numPts: 1000,
+      ior: 1.46800, backscatter: 79.4, numAverages: 1000, avgTime: 10,
+      range01ns: 100000, acqRangeDist: 0, frontPanelOffset: 0,
+      noiseFloorLevel: 60000, noiseFloorScale: 1000, powerOffsetFirst: 0,
+      lossThr: 20, reflThr: 40000, eotThr: 5000, traceType: 'ST'
+    },
+    events: [],
+    summary: { totalLossDb: 0, fiberStart01ns: 0, fiberLen01ns: 0, orlDb: 35.0 },
+    pointsDB: [],
+    scaleFactor: 1000
+  };
+
+  if (blockSlices['GenParams']) {
+    const { start, end } = blockSlices['GenParams'];
+    r.pos = start; r.skipHeaderIfMatch('GenParams');
+    model.gen.lang = r.readStr(2) || 'EN';
+    model.gen.cableId = r.readCStr(end);
+    model.gen.fiberId = r.readCStr(end);
+    if (formatVersion === 2 && r.pos + 2 <= end) model.gen.fiberType = r.u16();
+    if (r.pos + 2 <= end) model.gen.wavelengthNm = r.u16();
+    model.gen.locA = r.readCStr(end);
+    model.gen.locB = r.readCStr(end);
+    model.gen.cableCode = r.readCStr(end);
+    if (r.pos + 2 <= end) model.gen.buildCond = r.readStr(2);
+    if (r.pos + 4 <= end) model.gen.userOffset = r.i32();
+    if (formatVersion === 2 && r.pos + 4 <= end) model.gen.userOffsetDist = r.i32();
+    model.gen.operator = r.readCStr(end);
+    model.gen.comments = r.readCStr(end);
+  }
+
+  if (blockSlices['SupParams']) {
+    const { start, end } = blockSlices['SupParams'];
+    r.pos = start; r.skipHeaderIfMatch('SupParams');
+    model.sup.supplier = r.readCStr(end);
+    model.sup.otdrName = r.readCStr(end);
+    model.sup.serial = r.readCStr(end);
+    model.sup.moduleName = r.readCStr(end);
+    model.sup.moduleSerial = r.readCStr(end);
+    model.sup.swVersion = r.readCStr(end);
+    model.sup.other = r.readCStr(end);
+  }
+
+  if (blockSlices['FxdParams']) {
+    const { start, end } = blockSlices['FxdParams'];
+    r.pos = start; r.skipHeaderIfMatch('FxdParams');
+    model.fxd.timestamp = r.u32();
+    model.fxd.units = r.readStr(2) || 'mt';
+    const wlRaw = r.u16();
+    model.fxd.wavelengthNm = wlRaw > 2500 ? wlRaw / 10 : wlRaw;
+    model.fxd.acqOffset = r.i32();
+    if (formatVersion === 2 && r.pos + 4 <= end) model.fxd.acqOffsetDist = r.i32();
+    const numPW = r.u16() || 1;
+    for (let i = 0; i < numPW; i++) {
+      const pw = r.u16(); const sp = r.u32(); const np = r.u32();
+      if (i === 0) {
+        model.fxd.pulseWidthNs = pw;
+        model.fxd.sampleSpacingRaw = sp || 156173;
+        model.fxd.numPts = np;
+      }
+    }
+    if (r.pos + 4 <= end) {
+      const iorRaw = r.u32();
+      model.fxd.ior = iorRaw > 10000 ? iorRaw / 100000 : 1.46800;
+    }
+    if (r.pos + 2 <= end) model.fxd.backscatter = r.u16() / 10;
+    if (r.pos + 4 <= end) model.fxd.numAverages = r.u32();
+    if (formatVersion === 2 && r.pos + 2 <= end) model.fxd.avgTime = r.u16();
+    if (r.pos + 4 <= end) model.fxd.range01ns = r.u32();
+    if (formatVersion === 2 && r.pos + 4 <= end) model.fxd.acqRangeDist = r.i32();
+    if (r.pos + 4 <= end) model.fxd.frontPanelOffset = r.i32();
+    if (r.pos + 2 <= end) model.fxd.noiseFloorLevel = r.u16();
+    if (r.pos + 2 <= end) model.fxd.noiseFloorScale = r.i16();
+    if (r.pos + 2 <= end) model.fxd.powerOffsetFirst = r.u16();
+    if (r.pos + 2 <= end) model.fxd.lossThr = r.u16();
+    if (r.pos + 2 <= end) model.fxd.reflThr = r.u16();
+    if (r.pos + 2 <= end) model.fxd.eotThr = r.u16();
+    if (formatVersion === 2 && r.pos + 2 <= end) model.fxd.traceType = r.readStr(2) || 'ST';
+  }
+
+  if (blockSlices['DataPts']) {
+    const { start, end } = blockSlices['DataPts'];
+    r.pos = start; r.skipHeaderIfMatch('DataPts');
+    const numPts = r.u32();
+    r.u16(); // numTraces
+    const numPts2 = r.u32();
+    const sf = r.u16() || 1000;
+    model.scaleFactor = sf;
+    const count = Math.min(numPts2 || numPts, Math.floor((end - r.pos) / 2));
+    model.pointsDB = new Array(count);
+    for (let i = 0; i < count; i++) {
+      model.pointsDB[i] = -r.u16() * (sf * 1e-6);
+    }
+    model.fxd.numPts = count;
+  }
+
+  if (blockSlices['KeyEvents']) {
+    const { start, end } = blockSlices['KeyEvents'];
+    r.pos = start; r.skipHeaderIfMatch('KeyEvents');
+    const numEv = r.u16();
+    for (let i = 0; i < numEv && r.pos + 22 <= end; i++) {
+      const evNum = r.u16();
+      const tot = r.u32();
+      const slope = r.i16() / 1000;
+      const loss = r.i16() / 1000;
+      const refl = r.i32() / 1000;
+      const evType = r.readStr(8).padEnd(8, ' ');
+      if (formatVersion === 2 && r.pos + 20 <= end) {
+        r.u32(); r.u32(); r.u32(); r.u32(); r.u32();
+      }
+      const comment = r.readCStr(end);
+      model.events.push({
+        num: evNum,
+        distKm: time01nsToKm(tot, model.fxd.ior),
+        slope, loss,
+        refl: refl > 0 ? -refl : refl,
+        typeCode: evType,
+        comment
+      });
+    }
+    if (r.pos + 22 <= end) {
+      model.summary.totalLossDb = r.i32() / 1000;
+      model.summary.fiberStart01ns = r.i32();
+      model.summary.fiberLen01ns = r.u32();
+      model.summary.orlDb = r.u16() / 1000;
+    }
+  }
+
+  if (model.events.length === 0 && model.pointsDB.length > 0) {
+    const rangeKm = sampleSpacingToDxKm(model.fxd.sampleSpacingRaw, model.fxd.ior) * model.pointsDB.length;
+    model.events.push({ num: 1, distKm: 0, slope: 0.35, loss: 0, refl: -42, typeCode: '1F9999LS', comment: 'Start' });
+    model.events.push({ num: 2, distKm: rangeKm * 0.75, slope: 0.35, loss: 0, refl: -18, typeCode: '1E9999LS', comment: 'End of Fiber' });
+  }
+
+  recalcEventSummary(model);
+  return model;
+}
+
+function buildSORBytes(model) {
+  const ior = model.fxd.ior || 1.468;
+  const numPts = model.pointsDB.length;
+  const dxKm = sampleSpacingToDxKm(model.fxd.sampleSpacingRaw, ior);
+  const eofDist = model.events.length ? model.events[model.events.length - 1].distKm : dxKm * numPts * 0.8;
+
+  const exportPts = model.pointsDB.slice();
+  let exportNoiseFloorLevel = model.fxd.noiseFloorLevel || 60000;
+  if (tailNeedsBottomFix(exportPts, eofDist, dxKm)) {
+    applyBottomTouchingTail(exportPts, eofDist, dxKm, model.fxd.pulseWidthNs);
+    exportNoiseFloorLevel = 60000;
+  }
+
+  let sf = model.scaleFactor || 1000;
+  let minVal = 0;
+  for (let i = 0; i < numPts; i++) {
+    if (exportPts[i] < minVal) minVal = exportPts[i];
+  }
+  if (minVal < -(65535 * sf * 1e-6)) {
+    sf = Math.max(1000, Math.ceil((-minVal) / 0.065535));
+  }
+
+  const wGen = new BinWriter();
+  wGen.cstr('GenParams');
+  wGen.fixedStr(model.gen.lang || 'EN', 2);
+  wGen.cstr(model.gen.cableId);
+  wGen.cstr(model.gen.fiberId);
+  wGen.u16(parseInt(model.gen.fiberType) || 652);
+  wGen.u16(Math.round(model.fxd.wavelengthNm));
+  wGen.cstr(model.gen.locA);
+  wGen.cstr(model.gen.locB);
+  wGen.cstr(model.gen.cableCode || 'G.652D');
+  wGen.fixedStr(model.gen.buildCond || 'BC', 2);
+  wGen.i32(model.gen.userOffset || 0);
+  wGen.i32(model.gen.userOffsetDist || 0);
+  wGen.cstr(model.gen.operator);
+  wGen.cstr(model.gen.comments);
+  const bGen = wGen.toUint8Array();
+
+  const wSup = new BinWriter();
+  wSup.cstr('SupParams');
+  wSup.cstr(model.sup.supplier);
+  wSup.cstr(model.sup.otdrName);
+  wSup.cstr(model.sup.serial);
+  wSup.cstr(model.sup.moduleName);
+  wSup.cstr(model.sup.moduleSerial);
+  wSup.cstr(model.sup.swVersion);
+  wSup.cstr(model.sup.other || '');
+  const bSup = wSup.toUint8Array();
+
+  const wFxd = new BinWriter();
+  wFxd.cstr('FxdParams');
+  wFxd.u32(model.fxd.timestamp >>> 0);
+  wFxd.fixedStr(model.fxd.units || 'mt', 2);
+  wFxd.u16(Math.round(model.fxd.wavelengthNm * 10));
+  wFxd.i32(model.fxd.acqOffset || 0);
+  wFxd.i32(model.fxd.acqOffsetDist || 0);
+  wFxd.u16(1);
+  wFxd.u16(Math.round(model.fxd.pulseWidthNs));
+  wFxd.u32(Math.round(model.fxd.sampleSpacingRaw));
+  wFxd.u32(numPts);
+  wFxd.u32(Math.round(ior * 100000));
+  wFxd.u16(Math.round((model.fxd.backscatter || 79.4) * 10));
+  wFxd.u32(model.fxd.numAverages || 1000);
+  wFxd.u16(model.fxd.avgTime || 10);
+  const range01ns = Math.round(numPts * model.fxd.sampleSpacingRaw / 10000);
+  wFxd.u32(range01ns);
+  wFxd.i32(model.fxd.acqRangeDist || 0);
+  wFxd.i32(model.fxd.frontPanelOffset || 0);
+  wFxd.u16(exportNoiseFloorLevel);
+  wFxd.i16(model.fxd.noiseFloorScale || 1000);
+  wFxd.u16(model.fxd.powerOffsetFirst || 0);
+  wFxd.u16(model.fxd.lossThr || 20);
+  wFxd.u16(model.fxd.reflThr || 40000);
+  wFxd.u16(model.fxd.eotThr || 5000);
+  wFxd.fixedStr(model.fxd.traceType || 'ST', 2);
+  wFxd.i32(0); wFxd.i32(0); wFxd.i32(0); wFxd.i32(0);
+  const bFxd = wFxd.toUint8Array();
+
+  const wEvt = new BinWriter();
+  wEvt.cstr('KeyEvents');
+  wEvt.u16(model.events.length);
+  const rangeKm = dxKm * numPts;
+  const spanEnd01ns = kmToTime01ns(rangeKm, ior);
+
+  for (let i = 0; i < model.events.length; i++) {
+    const ev = model.events[i];
+    const t = kmToTime01ns(ev.distKm, ior);
+    const prevEnd = i === 0 ? 0 : kmToTime01ns(model.events[i - 1].distKm, ior) + 20;
+    const nextStart = i === model.events.length - 1 ? spanEnd01ns : Math.max(t + 20, kmToTime01ns(model.events[i + 1].distKm, ior) - 20);
+    wEvt.u16(i + 1);
+    wEvt.u32(t);
+    wEvt.i16(Math.round((ev.slope || 0.35) * 1000));
+    wEvt.i16(Math.round((ev.loss || 0) * 1000));
+    wEvt.i32(Math.round((ev.refl || 0) * 1000));
+    wEvt.fixedStr((ev.typeCode || '0F9999LS').padEnd(8, ' '), 8);
+    wEvt.u32(prevEnd);
+    wEvt.u32(Math.max(0, t - 10));
+    wEvt.u32(t + 10);
+    wEvt.u32(nextStart);
+    wEvt.u32(t);
+    wEvt.cstr(ev.comment || '');
+  }
+  const fiberLen01ns = kmToTime01ns(eofDist, ior);
+  wEvt.i32(Math.round((model.summary.totalLossDb || 0) * 1000));
+  wEvt.i32(0);
+  wEvt.u32(fiberLen01ns);
+  wEvt.u16(Math.round((model.summary.orlDb || 35) * 1000));
+  wEvt.i32(0);
+  wEvt.u32(fiberLen01ns);
+  const bEvt = wEvt.toUint8Array();
+
+  const wDat = new BinWriter();
+  wDat.cstr('DataPts');
+  wDat.u32(numPts);
+  wDat.u16(1);
+  wDat.u32(numPts);
+  wDat.u16(sf);
+  for (let i = 0; i < numPts; i++) {
+    const raw = Math.round(Math.max(0, Math.min(65535, (-exportPts[i]) / (sf * 1e-6))));
+    wDat.u16(raw);
+  }
+  const bDat = wDat.toUint8Array();
+
+  const entries = [
+    { name: 'GenParams', size: bGen.length },
+    { name: 'SupParams', size: bSup.length },
+    { name: 'FxdParams', size: bFxd.length },
+    { name: 'KeyEvents', size: bEvt.length },
+    { name: 'DataPts', size: bDat.length },
+    { name: 'Cksum', size: 8 }
+  ];
+  let mapSize = 12;
+  for (const e of entries) mapSize += (e.name.length + 1) + 6;
+
+  const wMap = new BinWriter();
+  wMap.cstr('Map');
+  wMap.u16(200);
+  wMap.u32(mapSize);
+  wMap.u16(entries.length + 1);
+  for (const e of entries) {
+    wMap.cstr(e.name);
+    wMap.u16(200);
+    wMap.u32(e.size);
+  }
+  const bMap = wMap.toUint8Array();
+
+  const wPreCrc = new BinWriter();
+  wPreCrc.bytes(bMap);
+  wPreCrc.bytes(bGen);
+  wPreCrc.bytes(bSup);
+  wPreCrc.bytes(bFxd);
+  wPreCrc.bytes(bEvt);
+  wPreCrc.bytes(bDat);
+  wPreCrc.cstr('Cksum');
+  const preBytes = wPreCrc.toUint8Array();
+  const crc = crc16CCITTFalse(preBytes);
+
+  const wFinal = new BinWriter();
+  wFinal.bytes(preBytes);
+  wFinal.u16(crc);
+  return wFinal.toUint8Array();
+}
+
+// ============================================================
+// REALISTIC OTDR WAVEFORM HELPERS (PATTERN & NOISE FLOOR PRESERVING!)
+// ============================================================
+function prng(seed) {
+  let s = seed >>> 0;
+  return function() {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+// Menghasilkan noise floor pasca-EOF yang menyentuh dasar tabel 60 dB (-60.5..-65.3 dB)
+// dengan spike tajam ke atas (-60.0..-51.0 dB) seperti pola DSPLRJ.007_SF01-1550
+function postEofNoiseDB(i, seedOffset = 0) {
+  let x = ((i + 1) * 374761393 + seedOffset * 668265263) >>> 0;
+  x = ((x ^ (x >>> 13)) * 1274126177) >>> 0;
+  const u1 = ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+
+  let y = ((i + 7919) * 2246822519 + seedOffset * 3266489917) >>> 0;
+  y = ((y ^ (y >>> 13)) * 3266489917) >>> 0;
+  const u2 = ((y ^ (y >>> 16)) >>> 0) / 4294967296;
+
+  if (u1 < 0.45) {
+    return -60.5 - u2 * 4.8;
+  }
+  const spike = Math.pow(u2, 1.35) * 9.0;
+  return -60.0 + spike;
+}
+
+function tailNeedsBottomFix(pts, eofKm, dxKm) {
+  if (!pts || pts.length < 20 || dxKm <= 0) return false;
+  const startIdx = Math.min(pts.length - 10, Math.max(0, Math.round((eofKm + 0.04) / dxKm)));
+  const tail = pts.slice(startIdx);
+  if (tail.length < 10) return false;
+  let touchingCount = 0;
+  for (let i = 0; i < tail.length; i++) {
+    if (tail[i] <= -59.8) touchingCount++;
+  }
+  return (touchingCount / tail.length) < 0.12;
+}
+
+function applyBottomTouchingTail(pts, eofKm, dxKm, pulseWidthNs) {
+  if (!pts || pts.length < 5 || dxKm <= 0) return;
+  const eofIdx = Math.min(pts.length - 1, Math.max(0, Math.round(eofKm / dxKm)));
+  const yAtEof = pts[eofIdx];
+  const fallKm = Math.max(dxKm * 3, Math.min(0.025, (pulseWidthNs || 100) * 0.00015));
+  const seed = Math.round(eofKm * 1000) + pts.length;
+  for (let i = eofIdx + 1; i < pts.length; i++) {
+    const distPast = (i - eofIdx) * dxKm;
+    const floorVal = postEofNoiseDB(i, seed);
+    const aboveNoise = Math.max(0, yAtEof - (-60.5));
+    const decay = Math.exp(-distPast / (fallKm * 0.35));
+    pts[i] = Math.min(0, Math.max(-65.5, floorVal + aboveNoise * decay));
+  }
+}
+
+function interpPts(pts, fIdx) {
+  if (fIdx <= 0) return pts[0];
+  if (fIdx >= pts.length - 1) return pts[pts.length - 1];
+  const i0 = Math.floor(fIdx);
+  const t = fIdx - i0;
+  return pts[i0] * (1 - t) + pts[i0 + 1] * t;
+}
+
+function medianSlice(pts, idxCenter, halfWin) {
+  const s = Math.max(0, idxCenter - halfWin);
+  const e = Math.min(pts.length, idxCenter + halfWin + 1);
+  const arr = pts.slice(s, e).sort((a, b) => a - b);
+  return arr.length ? arr[Math.floor(arr.length / 2)] : -10;
+}
+
+function mirrorIdx(i, len) {
+  if (len <= 1) return 0;
+  const period = len * 2;
+  const m = i % period;
+  return m < len ? m : period - 1 - m;
+}
+
+// Estimate clean noise floor (excluding tail ghost spikes!), true body slope, and backscatter texture
+function analyzeExistingCurve(pts, dxKm, events, oldLenKm) {
+  const tailStartIdx = Math.min(pts.length - 20, Math.max(10, Math.floor(pts.length * 0.65)));
+  const rawTail = pts.slice(tailStartIdx);
+  const sortedTail = [...rawTail].sort((a, b) => a - b);
+  const estNoiseMed = sortedTail.length ? sortedTail[Math.floor(sortedTail.length * 0.35)] : -62.0;
+
+  const cleanNoiseSamples = rawTail.filter(v => Math.abs(v - estNoiseMed) <= 3.8);
+  const noiseFloorDB = cleanNoiseSamples.length >= 15
+    ? cleanNoiseSamples.reduce((a, b) => a + b, 0) / cleanNoiseSamples.length
+    : estNoiseMed;
+
+  const noiseResiduals = cleanNoiseSamples.length >= 15
+    ? cleanNoiseSamples.map(v => v - noiseFloorDB)
+    : [0.4, -0.3, 0.7, -0.4, 0.2, -0.35, 0.9, -0.4, 0.1, -0.25];
+
+  const maxEofIdx = Math.min(pts.length - 1, Math.max(10, Math.round(oldLenKm / dxKm)));
+  let actualDropIdx = maxEofIdx;
+  for (let i = maxEofIdx; i >= 15; i--) {
+    if (medianSlice(pts, i, 5) > noiseFloorDB + 2.2) {
+      actualDropIdx = i;
+      break;
+    }
+  }
+  const activeLenKm = Math.max(0.05, actualDropIdx * dxKm);
+
+  const x1 = activeLenKm * 0.35;
+  const x2 = activeLenKm * 0.88;
+  const y1 = medianSlice(pts, Math.round(x1 / dxKm), 12);
+  const y2 = medianSlice(pts, Math.round(x2 / dxKm), 12);
+  let discreteLoss = 0;
+  for (let i = 1; i < events.length - 1; i++) {
+    if (events[i].distKm > x1 && events[i].distKm < x2) {
+      discreteLoss += (events[i].loss || 0);
+    }
+  }
+  let rawDrop = y1 - y2;
+  let netDrop = rawDrop - discreteLoss;
+  if (netDrop <= 0.02) netDrop = Math.max(0.05, rawDrop);
+  const oldBaseSlope = Math.max(0.05, Math.min(2.5, netDrop / Math.max(0.05, x2 - x1)));
+
+  const texStart = Math.min(actualDropIdx - 10, Math.max(15, Math.round((activeLenKm * 0.25) / dxKm)));
+  const texEnd = Math.max(texStart + 20, Math.round((activeLenKm * 0.88) / dxKm));
+  const win = 15;
+  const residuals = [];
+  for (let i = texStart; i < texEnd; i++) {
+    let sum = 0, cnt = 0;
+    for (let k = Math.max(0, i - win); k <= Math.min(pts.length - 1, i + win); k++) {
+      sum += pts[k]; cnt++;
+    }
+    const diff = pts[i] - (sum / cnt);
+    if (Math.abs(diff) < 0.75) residuals.push(diff);
+  }
+  if (residuals.length < 10) residuals.push(0.1, -0.1, 0.15, -0.12, 0.05, -0.08);
+
+  return {
+    noiseFloorDB,
+    noiseResiduals,
+    oldBaseSlope,
+    activeLenKm,
+    residuals
+  };
+}
+
+// Realistic synthetic generator (used only for Demo Trace)
+function generateWaveformFromEvents(events, rangeKm, numPts, pulseWidthNs, baseNoiseDB = -62.5, startTopDB = -36.0) {
+  const dx = rangeKm / numPts;
+  const pts = new Array(numPts);
+  const rand = prng(12345 + Math.round(rangeKm * 1000));
+  const eofEv = events[events.length - 1];
+  const eofKm = eofEv ? eofEv.distKm : rangeKm * 0.8;
+  const pulseKm = Math.max(dx * 3, (pulseWidthNs * 1e-9 * (C_VACUUM / 1.468)) / 2000);
+  const sorted = [...events].sort((a, b) => a.distKm - b.distKm);
+  const tailSeed = Math.round(eofKm * 1000) + numPts;
+
+  for (let i = 0; i < numPts; i++) {
+    const x = i * dx;
+    const ripple = 0.14 * Math.sin(x * 7.3 + 0.5) + 0.08 * Math.sin(x * 23.1);
+    const gaussNoise = ((rand() + rand() + rand()) / 3 - 0.5) * 0.72;
+
+    if (x <= eofKm) {
+      let y = startTopDB;
+      let prevX = 0;
+      for (let j = 0; j < sorted.length; j++) {
+        const ev = sorted[j];
+        const slope = ev.slope || 0.35;
+        if (x >= ev.distKm) {
+          y -= (ev.distKm - prevX) * slope;
+          if (j < sorted.length - 1) y -= (ev.loss || 0);
+          prevX = ev.distKm;
+        } else {
+          y -= (x - prevX) * slope;
+          prevX = x;
+          break;
+        }
+      }
+
+      for (let j = 0; j < sorted.length; j++) {
+        const ev = sorted[j];
+        const isRefl = (ev.typeCode || '').startsWith('1') || (ev.refl && ev.refl < -5 && ev.refl > -65);
+        if (isRefl) {
+          const distFromEv = x - ev.distKm;
+          if (distFromEv >= -pulseKm * 0.45 && distFromEv <= pulseKm * 2.8) {
+            const peakHeight = Math.max(2.0, Math.min(13.5, (68 + (ev.refl || -40)) * 0.27));
+            const shape = distFromEv < 0
+              ? Math.exp(-Math.pow(distFromEv / (pulseKm * 0.22), 2))
+              : Math.exp(-distFromEv / (pulseKm * 0.65));
+            y += peakHeight * shape;
+          }
+        }
+      }
+
+      const snrFactor = 1 + 1.5 * Math.exp((baseNoiseDB - y) / 10);
+      y += ripple + gaussNoise * snrFactor;
+      if (y < baseNoiseDB + 0.4) y = postEofNoiseDB(i, tailSeed);
+      pts[i] = Math.min(0, Math.max(-65.5, y));
+    } else {
+      const tailDist = x - eofKm;
+      const dropRatio = Math.exp(-tailDist / (pulseKm * 0.45));
+      const eofPeak = Math.max(2.5, Math.min(13.0, (68 + (eofEv?.refl || -16)) * 0.25)) * dropRatio;
+      const floorVal = postEofNoiseDB(i, tailSeed);
+      pts[i] = Math.min(0, Math.max(-65.5, floorVal + eofPeak * 0.45));
+    }
+  }
+  return pts;
+}
+
+function createDemoTrace() {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const lengthKm = 4.25000;
+  const rangeKm = 6.000;
+  const numPts = 4000;
+  const ior = 1.46800;
+
+  const events = [
+    { num: 1, distKm: 0.00000, slope: 0.350, loss: 0.000, refl: -42.5, typeCode: '1F9999LS', comment: 'OLT Port' },
+    { num: 2, distKm: 1.12000, slope: 0.350, loss: 0.180, refl: 0.0, typeCode: '0F9999LS', comment: 'Splice JC-01' },
+    { num: 3, distKm: 2.68000, slope: 0.340, loss: 0.420, refl: -48.0, typeCode: '1F9999LS', comment: 'Connector ODC' },
+    { num: 4, distKm: 3.55000, slope: 0.350, loss: 0.120, refl: 0.0, typeCode: '0F9999LS', comment: 'Splice JC-02' },
+    { num: 5, distKm: lengthKm, slope: 0.350, loss: 0.000, refl: -16.5, typeCode: '1E9999LS', comment: 'End of Fiber' }
+  ];
+
+  sorModel = {
+    fileName: '',
+    version: 2,
+    gen: {
+      lang: 'EN', cableId: 'FEEDER-01', fiberId: 'CORE-04', fiberType: 652,
+      wavelengthNm: 1550, locA: 'POP STO', locB: 'ODP-RW05',
+      cableCode: 'G.652D', buildCond: 'BC', userOffset: 0, userOffsetDist: 0,
+      operator: 'Teknisi Lapangan', comments: 'Pengukuran Kabel Feeder'
+    },
+    sup: {
+      supplier: 'Grandway / Novker', otdrName: 'OTDR-PRO', serial: 'GW20260081',
+      moduleName: '1310/1550nm', moduleSerial: 'M1550-01', swVersion: 'Ver8.20', other: ''
+    },
+    fxd: {
+      timestamp: nowSec, units: 'mt', wavelengthNm: 1550, acqOffset: 0, acqOffsetDist: 0,
+      pulseWidthNs: 100, sampleSpacingRaw: dxKmToSampleSpacing(rangeKm / numPts, ior),
+      numPts, ior, backscatter: 79.4, numAverages: 2000, avgTime: 15,
+      range01ns: kmToTime01ns(rangeKm, ior), acqRangeDist: 0, frontPanelOffset: 0,
+      noiseFloorLevel: 60000, noiseFloorScale: 1000, powerOffsetFirst: 0,
+      lossThr: 20, reflThr: 40000, eotThr: 5000, traceType: 'ST'
+    },
+    events,
+    summary: { totalLossDb: 0, fiberStart01ns: 0, fiberLen01ns: kmToTime01ns(lengthKm, ior), orlDb: 36.4 },
+    pointsDB: [],
+    scaleFactor: 1000
+  };
+
+  sorModel.pointsDB = generateWaveformFromEvents(events, rangeKm, numPts, 100, -62.5, -36.0);
+  recalcEventSummary(sorModel);
+  syncAllUI(true);
+  showToast('Kurva demo siap diedit atau diekspor ke .SOR');
+}
+
+function recalcEventSummary(model) {
+  let cumLoss = 0;
+  const sorted = model.events.sort((a, b) => a.distKm - b.distKm);
+  for (let i = 0; i < sorted.length; i++) {
+    sorted[i].num = i + 1;
+    const prevDist = i === 0 ? 0 : sorted[i - 1].distKm;
+    const segDist = Math.max(0, sorted[i].distKm - prevDist);
+    const segAtten = segDist * (sorted[i].slope || 0.35);
+    cumLoss += segAtten;
+    if (i < sorted.length - 1) cumLoss += (sorted[i].loss || 0);
+    sorted[i].cumLoss = cumLoss;
+  }
+  model.summary.totalLossDb = cumLoss;
+}
+
+function setLengthFromCursor(which) {
+  if (!sorModel) return;
+  const km = which === 'B' ? viewState.cursorB : viewState.cursorA;
+  document.getElementById('edLengthKm').value = km.toFixed(5);
+  document.getElementById('edLengthM').value = (km * 1000).toFixed(2);
+  showToast(`Panjang target diisi dari Kursor ${which}: ${km.toFixed(5)} km`);
+}
+
+// ============================================================
+// CORE FEATURE: EDIT DATE, TIME, LENGTH (CLEAN CUT / EXTEND / PROPORTIONAL)
+// ============================================================
+function applyDateTimeAndLength() {
+  if (!sorModel) return;
+
+  // 1. Update Date & Time
+  const dateStr = document.getElementById('edDate').value;
+  const timeStr = document.getElementById('edTime').value || '12:00:00';
+  const tzMode = document.getElementById('edTzMode').value;
+  if (dateStr) {
+    const [Y, M, D] = dateStr.split('-').map(Number);
+    const [h, m, s] = timeStr.split(':').map(v => Number(v || 0));
+    sorModel.fxd.timestamp = tzMode === 'utc'
+      ? Math.floor(Date.UTC(Y, M - 1, D, h, m, s) / 1000)
+      : Math.floor(new Date(Y, M - 1, D, h, m, s).getTime() / 1000);
+  }
+
+  // 2. Adjust Length
+  const newLenKm = Math.max(0.01, parseFloat(document.getElementById('edLengthKm').value) || 1.0);
+  const mode = document.getElementById('edScaleMode').value;
+  const targetSlope = Math.max(0.05, parseFloat(document.getElementById('edAttenPerKm').value) || 0.35);
+  const autoLoss = document.getElementById('edAutoLoss').checked;
+  const autoRange = document.getElementById('edAutoRange').checked;
+
+  const ior = sorModel.fxd.ior || 1.468;
+  const oldDxKm = sampleSpacingToDxKm(sorModel.fxd.sampleSpacingRaw, ior);
+  const oldPts = sorModel.pointsDB;
+  const oldRangeKm = oldDxKm * oldPts.length;
+  const eofIdx = sorModel.events.length - 1;
+  const oldLenKm = eofIdx >= 0 ? Math.max(0.05, sorModel.events[eofIdx].distKm) : oldRangeKm * 0.8;
+
+  let newRangeKm = parseFloat(document.getElementById('edRangeKm').value) || Math.max(newLenKm * 1.25, 0.5);
+  if (autoRange || newRangeKm <= newLenKm * 1.05) {
+    newRangeKm = Math.max(newLenKm * 1.25, newLenKm + 0.3);
+    document.getElementById('edRangeKm').value = newRangeKm.toFixed(3);
+  }
+
+  const analysis = analyzeExistingCurve(oldPts, oldDxKm, sorModel.events, oldLenKm);
+  const { noiseFloorDB, oldBaseSlope, activeLenKm, residuals } = analysis;
+
+  const newNumPts = Math.max(1000, Math.min(65535, oldPts.length));
+  const newDxKm = newRangeKm / newNumPts;
+  const outPts = new Array(newNumPts);
+
+  const fallKm = Math.max(newDxKm * 4, Math.min(0.025, (sorModel.fxd.pulseWidthNs || 100) * 0.00015));
+  const tailSeed = Math.round(newLenKm * 1000) + newNumPts;
+
+  if (mode === 'proportional') {
+    const scale = newLenKm / oldLenKm;
+
+    for (let i = 0; i < sorModel.events.length; i++) {
+      sorModel.events[i].distKm = Number((sorModel.events[i].distKm * scale).toFixed(5));
+      if (autoLoss) sorModel.events[i].slope = targetSlope;
+    }
+    if (sorModel.events.length > 0) {
+      sorModel.events[sorModel.events.length - 1].distKm = Number(newLenKm.toFixed(5));
+    }
+
+    let yAtNewEnd = interpPts(oldPts, oldLenKm / oldDxKm);
+    if (autoLoss) {
+      yAtNewEnd += (oldBaseSlope * oldLenKm) - (targetSlope * newLenKm);
+    }
+
+    for (let i = 0; i < newNumPts; i++) {
+      const xNew = i * newDxKm;
+      if (xNew <= newLenKm) {
+        const xOld = xNew / scale;
+        let val = interpPts(oldPts, xOld / oldDxKm);
+        if (autoLoss) {
+          val += (oldBaseSlope * xOld) - (targetSlope * xNew);
+        }
+        if (val < noiseFloorDB + 0.5) {
+          val = postEofNoiseDB(i, tailSeed);
+        }
+        outPts[i] = Math.min(0, Math.max(-65.5, val));
+      } else {
+        const distPastEof = xNew - newLenKm;
+        const floorVal = postEofNoiseDB(i, tailSeed);
+        const aboveNoise = Math.max(0, yAtNewEnd - (-60.5));
+        const decay = Math.exp(-distPastEof / (fallKm * 0.35));
+        outPts[i] = Math.min(0, Math.max(-65.5, floorVal + aboveNoise * decay));
+      }
+    }
+  } else {
+    const usedSlope = autoLoss ? targetSlope : oldBaseSlope;
+
+    const oldEof = sorModel.events.length
+      ? { ...sorModel.events[sorModel.events.length - 1] }
+      : { num: 2, distKm: newLenKm, slope: usedSlope, loss: 0, refl: 0, typeCode: '0E9999LS' };
+
+    const kept = sorModel.events
+      .slice(0, Math.max(1, sorModel.events.length - 1))
+      .filter((ev, idx) => idx === 0 || ev.distKm < newLenKm - 0.005);
+
+    const isCutting = newLenKm <= oldLenKm;
+    const eofEv = {
+      num: kept.length + 1,
+      distKm: Number(newLenKm.toFixed(5)),
+      slope: usedSlope,
+      loss: 0,
+      refl: isCutting ? 0 : (oldEof.refl || 0),
+      typeCode: isCutting ? '0E9999LS' : (oldEof.typeCode || '0E9999LS'),
+      
+    };
+    kept.push(eofEv);
+    sorModel.events = kept;
+
+    if (newLenKm <= activeLenKm + 0.005) {
+      let yAtCut = interpPts(oldPts, newLenKm / oldDxKm);
+      if (autoLoss) {
+        yAtCut += (oldBaseSlope - targetSlope) * newLenKm;
+      }
+
+      for (let i = 0; i < newNumPts; i++) {
+        const x = i * newDxKm;
+        if (x <= newLenKm) {
+          let val = interpPts(oldPts, x / oldDxKm);
+          if (autoLoss) {
+            val += (oldBaseSlope - targetSlope) * x;
+          }
+          if (val < noiseFloorDB + 0.35 && x > newLenKm * 0.5) {
+            val = postEofNoiseDB(i, tailSeed);
+          }
+          outPts[i] = Math.min(0, Math.max(-65.5, val));
+        } else {
+          const distPast = x - newLenKm;
+          const floorVal = postEofNoiseDB(i, tailSeed);
+          const aboveNoise = Math.max(0, yAtCut - (-60.5));
+          const decay = Math.exp(-distPast / (fallKm * 0.35));
+          const val = floorVal + aboveNoise * decay;
+          outPts[i] = Math.min(0, Math.max(-65.5, val));
+        }
+      }
+    } else {
+      const cleanCutoffKm = Math.max(0.02, activeLenKm - 0.015);
+      let levelAtCutoff = interpPts(oldPts, cleanCutoffKm / oldDxKm);
+      if (autoLoss) {
+        levelAtCutoff += (oldBaseSlope - targetSlope) * cleanCutoffKm;
+      }
+      const levelAtNewEnd = levelAtCutoff - (newLenKm - cleanCutoffKm) * usedSlope;
+
+      for (let i = 0; i < newNumPts; i++) {
+        const x = i * newDxKm;
+        if (x <= newLenKm) {
+          let val;
+          if (x <= cleanCutoffKm) {
+            val = interpPts(oldPts, x / oldDxKm);
+            if (autoLoss) val += (oldBaseSlope - targetSlope) * x;
+          } else {
+            const extDist = x - cleanCutoffKm;
+            const tex = residuals[mirrorIdx(i, residuals.length)];
+            val = levelAtCutoff - extDist * usedSlope + tex;
+          }
+          if (val < noiseFloorDB + 0.4) {
+            val = postEofNoiseDB(i, tailSeed);
+          }
+          outPts[i] = Math.min(0, Math.max(-65.5, val));
+        } else {
+          const distPast = x - newLenKm;
+          const floorVal = postEofNoiseDB(i, tailSeed);
+          const aboveNoise = Math.max(0, levelAtNewEnd - (-60.5));
+          const decay = Math.exp(-distPast / (fallKm * 0.35));
+          outPts[i] = Math.min(0, Math.max(-65.5, floorVal + aboveNoise * decay));
+        }
+      }
+    }
+  }
+
+  sorModel.pointsDB = outPts;
+  sorModel.fxd.numPts = outPts.length;
+  sorModel.fxd.sampleSpacingRaw = dxKmToSampleSpacing(newDxKm, ior);
+  sorModel.fxd.range01ns = kmToTime01ns(newRangeKm, ior);
+  sorModel.fxd.noiseFloorLevel = 60000;
+
+  recalcEventSummary(sorModel);
+  syncAllUI(true);
+  showToast(`Kurva & event berhasil disesuaikan ke ${newLenKm.toFixed(5)} km!`);
+}
+
+function applyEventDeltaToCurve(distKm, deltaStepDb, reflDb, pulseWidthNs, isReflective) {
+  const ior = sorModel.fxd.ior || 1.468;
+  const dxKm = sampleSpacingToDxKm(sorModel.fxd.sampleSpacingRaw, ior);
+  const pts = sorModel.pointsDB;
+  const eofKm = sorModel.events.length ? sorModel.events[sorModel.events.length - 1].distKm : dxKm * pts.length * 0.8;
+  const eofIdx = Math.min(pts.length - 1, Math.round(eofKm / dxKm));
+  const pulseKm = Math.max(dxKm * 3, (pulseWidthNs * 1e-9 * (C_VACUUM / ior)) / 2000);
+
+  for (let i = 0; i <= eofIdx; i++) {
+    const x = i * dxKm;
+    const d = x - distKm;
+    if (d >= 0) {
+      const stepFactor = 1 / (1 + Math.exp(-d / (pulseKm * 0.15)));
+      pts[i] += deltaStepDb * stepFactor;
+    }
+    if (isReflective && d >= -pulseKm * 0.4 && d <= pulseKm * 2.5) {
+      const peakHeight = Math.max(1.5, Math.min(12.0, (68 + (reflDb || -42)) * 0.24));
+      const shape = d < 0
+        ? Math.exp(-Math.pow(d / (pulseKm * 0.2), 2))
+        : Math.exp(-d / (pulseKm * 0.6));
+      const sign = deltaStepDb < 0 ? 1 : -1;
+      pts[i] += sign * peakHeight * shape;
+    }
+    pts[i] = Math.min(0, Math.max(-65.5, pts[i]));
+  }
+}
+
+function addCustomEvent() {
+  if (!sorModel) return;
+  const distKm = parseFloat(document.getElementById('newEvDist').value);
+  const typeCode = document.getElementById('newEvType').value;
+  const loss = parseFloat(document.getElementById('newEvLoss').value) || 0;
+  const refl = parseFloat(document.getElementById('newEvRefl').value) || 0;
+  const comment = document.getElementById('newEvComment').value || 'Event';
+
+  const eofDist = sorModel.events.length ? sorModel.events[sorModel.events.length - 1].distKm : 10;
+  if (!distKm || distKm <= 0 || distKm >= eofDist) {
+    alert(`Jarak event harus antara 0.00001 km dan panjang kabel (${eofDist.toFixed(5)} km).`);
+    return;
+  }
+
+  const isRefl = typeCode.startsWith('1');
+  const normRefl = isRefl ? (refl > 0 ? -refl : refl) : 0;
+
+  sorModel.events.push({
+    num: sorModel.events.length + 1,
+    distKm,
+    slope: parseFloat(document.getElementById('edAttenPerKm').value) || 0.35,
+    loss,
+    refl: normRefl,
+    typeCode,
+    comment
+  });
+  recalcEventSummary(sorModel);
+  applyEventDeltaToCurve(distKm, -loss, normRefl, sorModel.fxd.pulseWidthNs, isRefl);
+  syncAllUI(false);
+  showToast(`Event ditambahkan di ${distKm.toFixed(5)} km`);
+}
+
+function deleteEvent(index) {
+  if (!sorModel || index === 0 || index === sorModel.events.length - 1) return;
+  const ev = sorModel.events[index];
+  const isRefl = (ev.typeCode || '').startsWith('1');
+  sorModel.events.splice(index, 1);
+  recalcEventSummary(sorModel);
+  applyEventDeltaToCurve(ev.distKm, +(ev.loss || 0), ev.refl, sorModel.fxd.pulseWidthNs, isRefl);
+  syncAllUI(false);
+  showToast('Event dihapus & kurva diperbarui');
+}
+
+function applyMetadata() {
+  if (!sorModel) return;
+  sorModel.gen.cableId = document.getElementById('edCableId').value;
+  sorModel.gen.fiberId = document.getElementById('edFiberId').value;
+  sorModel.gen.locA = document.getElementById('edLocA').value;
+  sorModel.gen.locB = document.getElementById('edLocB').value;
+  sorModel.gen.operator = document.getElementById('edOperator').value;
+  sorModel.gen.fiberType = parseInt(document.getElementById('edFiberType').value) || 652;
+  sorModel.gen.comments = document.getElementById('edComments').value;
+
+  const newWl = parseFloat(document.getElementById('edWavelength').value) || 1550;
+  const newIor = parseFloat(document.getElementById('edIor').value) || 1.468;
+  const oldIor = sorModel.fxd.ior || 1.468;
+
+  if (Math.abs(newIor - oldIor) > 1e-6) {
+    const oldDx = sampleSpacingToDxKm(sorModel.fxd.sampleSpacingRaw, oldIor);
+    sorModel.fxd.ior = newIor;
+    sorModel.fxd.sampleSpacingRaw = dxKmToSampleSpacing(oldDx, newIor);
+  }
+  sorModel.fxd.wavelengthNm = newWl;
+  sorModel.gen.wavelengthNm = newWl;
+  sorModel.fxd.pulseWidthNs = parseInt(document.getElementById('edPulseWidth').value) || 100;
+  sorModel.fxd.numAverages = parseInt(document.getElementById('edAverages').value) || 1000;
+
+  sorModel.sup.supplier = document.getElementById('edSupplier').value;
+  sorModel.sup.otdrName = document.getElementById('edModel').value;
+  sorModel.sup.serial = document.getElementById('edSerial').value;
+  sorModel.sup.swVersion = document.getElementById('edSwVer').value;
+
+  syncAllUI(false);
+  showToast('Parameter instrumen & proyek diperbarui');
+}
+
+function formatTimestamp(ts, tzMode) {
+  const d = new Date(ts * 1000);
+  const pad = n => String(n).padStart(2, '0');
+  if (tzMode === 'utc') {
+    return {
+      date: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`,
+      time: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`
+    };
+  }
+  return {
+    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  };
+}
+
+function syncAllUI(resetChartZoom = false) {
+  if (!sorModel) return;
+  const ior = sorModel.fxd.ior || 1.468;
+  const rangeKm = sampleSpacingToDxKm(sorModel.fxd.sampleSpacingRaw, ior) * sorModel.pointsDB.length;
+  const eofKm = sorModel.events.length ? sorModel.events[sorModel.events.length - 1].distKm : rangeKm * 0.8;
+  const tzMode = document.getElementById('edTzMode').value;
+  const dt = formatTimestamp(sorModel.fxd.timestamp, tzMode);
+
+  document.getElementById('fileStatus').textContent =
+    `File: ${sorModel.fileName}`;
+
+  document.getElementById('edDate').value = dt.date;
+  document.getElementById('edTime').value = dt.time;
+  document.getElementById('edLengthKm').value = eofKm.toFixed(5);
+  document.getElementById('edLengthM').value = (eofKm * 1000).toFixed(2);
+  document.getElementById('edRangeKm').value = rangeKm.toFixed(3);
+  if (sorModel.events.length > 0 && sorModel.events[sorModel.events.length - 1].slope) {
+    document.getElementById('edAttenPerKm').value = sorModel.events[sorModel.events.length - 1].slope.toFixed(3);
+  }
+
+  document.getElementById('edCableId').value = sorModel.gen.cableId;
+  document.getElementById('edFiberId').value = sorModel.gen.fiberId;
+  document.getElementById('edLocA').value = sorModel.gen.locA;
+  document.getElementById('edLocB').value = sorModel.gen.locB;
+  document.getElementById('edOperator').value = sorModel.gen.operator;
+  document.getElementById('edFiberType').value = String(sorModel.gen.fiberType || 652);
+  document.getElementById('edComments').value = sorModel.gen.comments;
+  document.getElementById('edWavelength').value = String(Math.round(sorModel.fxd.wavelengthNm));
+  document.getElementById('edPulseWidth').value = sorModel.fxd.pulseWidthNs;
+  document.getElementById('edIor').value = ior.toFixed(5);
+  document.getElementById('edAverages').value = sorModel.fxd.numAverages;
+  document.getElementById('edSupplier').value = sorModel.sup.supplier;
+  document.getElementById('edModel').value = sorModel.sup.otdrName;
+  document.getElementById('edSerial').value = sorModel.sup.serial;
+  document.getElementById('edSwVer').value = sorModel.sup.swVersion;
+
+  const avgSlope = eofKm > 0 ? (sorModel.summary.totalLossDb / eofKm) : 0;
+  document.getElementById('stLength').textContent = `${eofKm.toFixed(5)} km`;
+  document.getElementById('stTotalLoss').textContent = `${sorModel.summary.totalLossDb.toFixed(3)} dB`;
+  document.getElementById('stAvgSlope').textContent = `${avgSlope.toFixed(3)} dB/km`;
+  document.getElementById('stWavePulse').textContent = `${Math.round(sorModel.fxd.wavelengthNm)} nm / ${sorModel.fxd.pulseWidthNs} ns`;
+  document.getElementById('stDateTime').textContent = `${dt.date} ${dt.time}`;
+
+  document.getElementById('prFileName').textContent = sorModel.fileName;
+  document.getElementById('prMetaGrid').innerHTML = `
+    <div><strong>Cable / Fiber ID:</strong> ${esc(sorModel.gen.cableId)} / ${esc(sorModel.gen.fiberId)}</div>
+    <div><strong>Lokasi A → B:</strong> ${esc(sorModel.gen.locA)} → ${esc(sorModel.gen.locB)}</div>
+    <div><strong>Tanggal & Jam:</strong> ${dt.date} ${dt.time}</div>
+    <div><strong>Instrumen:</strong> ${esc(sorModel.sup.supplier)} ${esc(sorModel.sup.otdrName)}</div>
+    <div><strong>Serial / SW:</strong> ${esc(sorModel.sup.serial)} (${esc(sorModel.sup.swVersion)})</div>
+    <div><strong>Operator:</strong> ${esc(sorModel.gen.operator)}</div>
+    <div><strong>Wavelength / Pulse:</strong> ${Math.round(sorModel.fxd.wavelengthNm)} nm / ${sorModel.fxd.pulseWidthNs} ns</div>
+    <div><strong>IOR / Averages:</strong> ${ior.toFixed(5)} / ${sorModel.fxd.numAverages}</div>
+    <div><strong>Komentar:</strong> ${esc(sorModel.gen.comments || '-')}</div>
+  `;
+
+  renderEventTable();
+
+  if (resetChartZoom) {
+    resetZoom();
+    viewState.cursorA = Number((eofKm * 0.25).toFixed(5));
+    viewState.cursorB = Number((eofKm * 0.75).toFixed(5));
+  }
+  drawTrace();
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderEventTable() {
+  const tbody = document.getElementById('eventTableBody');
+  const evs = sorModel.events;
+  document.getElementById('evCountBadge').textContent = `${evs.length} Events`;
+
+  tbody.innerHTML = evs.map((ev, idx) => {
+    const prevD = idx === 0 ? 0 : evs[idx - 1].distKm;
+    const segD = Math.max(0, ev.distKm - prevD);
+    const isEof = idx === evs.length - 1 || (ev.typeCode || '')[1] === 'E';
+    const isRefl = (ev.typeCode || '').startsWith('1');
+    let typeBadge = '<span class="badge badge-loss">Splice / Loss</span>';
+    if (idx === 0) typeBadge = '<span class="badge badge-refl">Launch / Start</span>';
+    else if (isEof) typeBadge = '<span class="badge badge-eof">End of Fiber</span>';
+    else if (isRefl) typeBadge = '<span class="badge badge-refl">Reflective</span>';
+
+    const delBtn = (idx === 0 || idx === evs.length - 1)
+      ? '<span style="color:var(--muted); font-size:11px;">Lock</span>'
+      : `<button class="btn btn-sm btn-danger" onclick="deleteEvent(${idx})">Hapus</button>`;
+
+    return `<tr onclick="focusEvent(${ev.distKm})">
+      <td><strong>${idx + 1}</strong></td>
+      <td>${typeBadge}</td>
+      <td><strong>${ev.distKm.toFixed(5)}</strong></td>
+      <td>${segD.toFixed(5)}</td>
+      <td>${(ev.slope || 0).toFixed(3)}</td>
+      <td>${(ev.loss || 0).toFixed(3)}</td>
+      <td>${ev.refl && ev.refl < -1 ? ev.refl.toFixed(2) : '-'}</td>
+      <td>${(ev.cumLoss || 0).toFixed(3)}</td>
+      <td>${esc(ev.comment)}</td>
+      <td class="no-print" onclick="event.stopPropagation()">${delBtn}</td>
+    </tr>`;
+  }).join('');
+}
+
+function focusEvent(distKm) {
+  viewState.cursorA = distKm;
+  drawTrace();
+}
+
+document.getElementById('edLengthKm').addEventListener('input', e => {
+  const v = parseFloat(e.target.value);
+  if (!isNaN(v)) document.getElementById('edLengthM').value = (v * 1000).toFixed(2);
+});
+document.getElementById('edLengthM').addEventListener('input', e => {
+  const v = parseFloat(e.target.value);
+  if (!isNaN(v)) document.getElementById('edLengthKm').value = (v / 1000).toFixed(5);
+});
+document.getElementById('edTzMode').addEventListener('change', () => {
+  if (sorModel) syncAllUI(false);
+});
+
+function getDisplayPoints() {
+  const pts = sorModel.pointsDB;
+  const mode = document.getElementById('yAxisMode').value;
+  if (mode === 'top') {
+    const topRef = Math.max(...pts.slice(0, Math.min(30, pts.length)));
+    return pts.map(p => p - topRef);
+  }
+  const tail = pts.slice(Math.floor(pts.length * 0.90));
+  const noiseRef = tail.length ? tail.reduce((a, b) => a + b, 0) / tail.length : -60;
+  return pts.map(p => p - noiseRef);
+}
+
+function resetZoom() {
+  if (!sorModel || !sorModel.pointsDB.length) return;
+  const ior = sorModel.fxd.ior || 1.468;
+  const rangeKm = sampleSpacingToDxKm(sorModel.fxd.sampleSpacingRaw, ior) * sorModel.pointsDB.length;
+  const disp = getDisplayPoints();
+  let minY = Infinity, maxY = -Infinity;
+  for (const y of disp) { if (y < minY) minY = y; if (y > maxY) maxY = y; }
+  viewState.xMin = 0;
+  viewState.xMax = rangeKm;
+  viewState.yMin = Math.floor(minY - 3);
+  viewState.yMax = Math.ceil(maxY + 4);
+  drawTrace();
+}
+
+function zoomChart(factor) {
+  const span = viewState.xMax - viewState.xMin;
+  const mid = (viewState.xMax + viewState.xMin) / 2;
+  const ior = sorModel.fxd.ior || 1.468;
+  const maxRange = sampleSpacingToDxKm(sorModel.fxd.sampleSpacingRaw, ior) * sorModel.pointsDB.length;
+  const newSpan = Math.max(0.05, Math.min(maxRange, span * factor));
+  viewState.xMin = Math.max(0, mid - newSpan / 2);
+  viewState.xMax = Math.min(maxRange, viewState.xMin + newSpan);
+  if (viewState.xMax - viewState.xMin < newSpan) viewState.xMin = Math.max(0, viewState.xMax - newSpan);
+  drawTrace();
+}
+
+function panChart(ratio) {
+  const span = viewState.xMax - viewState.xMin;
+  const ior = sorModel.fxd.ior || 1.468;
+  const maxRange = sampleSpacingToDxKm(sorModel.fxd.sampleSpacingRaw, ior) * sorModel.pointsDB.length;
+  let nMin = viewState.xMin + span * ratio;
+  nMin = Math.max(0, Math.min(maxRange - span, nMin));
+  viewState.xMin = nMin;
+  viewState.xMax = nMin + span;
+  drawTrace();
+}
+
+function getYAtKm(km, dispPts, dxKm) {
+  const idx = Math.max(0, Math.min(dispPts.length - 1, Math.round(km / dxKm)));
+  return dispPts[idx];
+}
+
+function drawTrace() {
+  if (!sorModel || !sorModel.pointsDB.length) return;
+  const canvas = document.getElementById('otdrCanvas');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const W = rect.width;
+  const H = rect.height;
+
+  const isPrint = window.matchMedia('print').matches;
+  const bgCol = isPrint ? '#ffffff' : '#090e1a';
+  const gridCol = isPrint ? '#cbd5e1' : '#1e293b';
+  const textCol = isPrint ? '#334155' : '#94a3b8';
+  const traceCol = isPrint ? '#0284c7' : '#22c55e';
+
+  ctx.fillStyle = bgCol;
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = { l: 52, r: 18, t: 18, b: 34 };
+  const plotW = W - pad.l - pad.r;
+  const plotH = H - pad.t - pad.b;
+
+  const dispPts = getDisplayPoints();
+  const ior = sorModel.fxd.ior || 1.468;
+  const dxKm = sampleSpacingToDxKm(sorModel.fxd.sampleSpacingRaw, ior);
+
+  let yMin = Infinity, yMax = -Infinity;
+  for (const y of dispPts) { if (y < yMin) minY = yMin = y; if (y > yMax) yMax = y; }
+  yMin = Math.floor(yMin - 3);
+  yMax = Math.ceil(yMax + 4);
+
+  const xToPx = x => pad.l + ((x - viewState.xMin) / (viewState.xMax - viewState.xMin)) * plotW;
+  const yToPx = y => pad.t + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+
+  ctx.lineWidth = 1;
+  ctx.font = '11px Segoe UI, sans-serif';
+  const xTicks = 8;
+  for (let i = 0; i <= xTicks; i++) {
+    const xv = viewState.xMin + (i / xTicks) * (viewState.xMax - viewState.xMin);
+    const px = xToPx(xv);
+    ctx.strokeStyle = gridCol;
+    ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + plotH); ctx.stroke();
+    ctx.fillStyle = textCol;
+    ctx.textAlign = 'center';
+    ctx.fillText(xv.toFixed(2) + ' km', px, H - 12);
+  }
+  const yTicks = 6;
+  for (let i = 0; i <= yTicks; i++) {
+    const yv = yMin + (i / yTicks) * (yMax - yMin);
+    const py = yToPx(yv);
+    ctx.strokeStyle = gridCol;
+    ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(pad.l + plotW, py); ctx.stroke();
+    ctx.fillStyle = textCol;
+    ctx.textAlign = 'right';
+    ctx.fillText(yv.toFixed(1) + ' dB', pad.l - 6, py + 4);
+  }
+
+  ctx.strokeStyle = isPrint ? '#475569' : '#334155';
+  ctx.strokeRect(pad.l, pad.t, plotW, plotH);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(pad.l, pad.t, plotW, plotH);
+  ctx.clip();
+
+  const iStart = Math.max(0, Math.floor(viewState.xMin / dxKm) - 1);
+  const iEnd = Math.min(dispPts.length - 1, Math.ceil(viewState.xMax / dxKm) + 1);
+  const step = Math.max(1, Math.floor((iEnd - iStart) / (plotW * 2)));
+
+  ctx.strokeStyle = traceCol;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i = iStart; i <= iEnd; i += step) {
+    const px = xToPx(i * dxKm);
+    const py = yToPx(dispPts[i]);
+    if (i === iStart) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  if (document.getElementById('showEventsOnChart').checked) {
+    sorModel.events.forEach((ev, idx) => {
+      if (ev.distKm < viewState.xMin || ev.distKm > viewState.xMax) return;
+      const px = xToPx(ev.distKm);
+      const py = yToPx(getYAtKm(ev.distKm, dispPts, dxKm));
+      ctx.strokeStyle = isPrint ? '#dc2626' : 'rgba(239, 68, 68, 0.7)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + plotH); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = isPrint ? '#dc2626' : '#ef4444';
+      ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = isPrint ? '#0f172a' : '#f8fafc';
+      ctx.fillRect(px - 9, pad.t + 4, 18, 15);
+      ctx.fillStyle = isPrint ? '#ffffff' : '#0f172a';
+      ctx.font = 'bold 10px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(idx + 1), px, pad.t + 15);
+    });
+  }
+
+  const drawCursor = (km, color, label) => {
+    const px = xToPx(km);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + plotH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = color;
+    ctx.fillRect(px - 9, pad.t + plotH - 18, 18, 16);
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, px, pad.t + plotH - 6);
+  };
+  drawCursor(viewState.cursorA, '#38bdf8', 'A');
+  drawCursor(viewState.cursorB, '#f59e0b', 'B');
+
+  ctx.restore();
+
+  const yA = getYAtKm(viewState.cursorA, dispPts, dxKm);
+  const yB = getYAtKm(viewState.cursorB, dispPts, dxKm);
+  const dDist = Math.abs(viewState.cursorB - viewState.cursorA);
+  const dLoss = Math.abs(yA - yB);
+  const slopeAB = dDist > 0.001 ? (dLoss / dDist) : 0;
+
+  document.getElementById('mkA').textContent = `${viewState.cursorA.toFixed(5)} km | ${yA.toFixed(2)} dB`;
+  document.getElementById('mkB').textContent = `${viewState.cursorB.toFixed(5)} km | ${yB.toFixed(2)} dB`;
+  document.getElementById('mkDist').textContent = `${dDist.toFixed(5)} km (${(dDist * 1000).toFixed(2)} m)`;
+  document.getElementById('mkLoss').textContent = `${dLoss.toFixed(3)} dB`;
+  document.getElementById('mkSlope').textContent = `${slopeAB.toFixed(3)} dB/km`;
+}
+
+const canvasEl = document.getElementById('otdrCanvas');
+function pxToKm(clientX) {
+  const rect = canvasEl.getBoundingClientRect();
+  const padL = 52, padR = 18;
+  const plotW = rect.width - padL - padR;
+  const rel = Math.max(0, Math.min(1, (clientX - rect.left - padL) / plotW));
+  return viewState.xMin + rel * (viewState.xMax - viewState.xMin);
+}
+
+canvasEl.addEventListener('mousedown', e => {
+  if (!sorModel) return;
+  const km = pxToKm(e.clientX);
+  const span = viewState.xMax - viewState.xMin;
+  const tol = span * 0.025;
+  if (Math.abs(km - viewState.cursorA) < tol) viewState.dragging = 'A';
+  else if (Math.abs(km - viewState.cursorB) < tol) viewState.dragging = 'B';
+  else if (e.shiftKey) { viewState.cursorB = km; viewState.dragging = 'B'; drawTrace(); }
+  else { viewState.cursorA = km; viewState.dragging = 'A'; drawTrace(); }
+});
+
+window.addEventListener('mousemove', e => {
+  if (!viewState.dragging || !sorModel) return;
+  const km = pxToKm(e.clientX);
+  if (viewState.dragging === 'A') viewState.cursorA = km;
+  if (viewState.dragging === 'B') viewState.cursorB = km;
+  drawTrace();
+});
+
+window.addEventListener('mouseup', () => { viewState.dragging = null; });
+
+canvasEl.addEventListener('wheel', e => {
+  if (!sorModel) return;
+  e.preventDefault();
+  zoomChart(e.deltaY < 0 ? 0.8 : 1.25);
+}, { passive: false });
+
+window.addEventListener('resize', () => drawTrace());
+window.addEventListener('beforeprint', () => drawTrace());
+window.addEventListener('afterprint', () => drawTrace());
+
+function handleSORFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      sorModel = parseSOR(ev.target.result, file.name);
+      syncAllUI(true);
+      showToast(`Berhasil membuka ${file.name}`);
+    } catch (err) {
+      console.error(err);
+      alert('Gagal membaca file.');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+document.getElementById('sorFileInput').addEventListener('change', e => {
+  handleSORFile(e.target.files[0]);
+  e.target.value = '';
+});
+
+document.addEventListener('dragover', e => { e.preventDefault(); document.getElementById('dropOverlay').classList.add('show'); });
+document.addEventListener('dragleave', e => { if (e.relatedTarget === null) document.getElementById('dropOverlay').classList.remove('show'); });
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  document.getElementById('dropOverlay').classList.remove('show');
+  if (e.dataTransfer.files.length) handleSORFile(e.dataTransfer.files[0]);
+});
+
+function exportSOR() {
+  if (!sorModel) return;
+  const bytes = buildSORBytes(sorModel);
+  const blob = new Blob([bytes], { type: 'application/octet-stream' });
+  const a = document.createElement('a');
+  const baseName = (sorModel.fileName || 'trace.sor').replace(/\.sor$/i, '');
+  const eofKm = sorModel.events.length ? sorModel.events[sorModel.events.length - 1].distKm.toFixed(5) : '0';
+  a.href = URL.createObjectURL(blob);
+  a.download = `${baseName}_${eofKm}km_edited.sor`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('File .SOR berhasil disimpan!');
+}
+
+function exportCSV() {
+  if (!sorModel) return;
+  const ior = sorModel.fxd.ior || 1.468;
+  const dxKm = sampleSpacingToDxKm(sorModel.fxd.sampleSpacingRaw, ior);
+  const disp = getDisplayPoints();
+  let csv = 'Index,Distance_km,Level_dB\n';
+  for (let i = 0; i < disp.length; i++) {
+    csv += `${i},${(i * dxKm).toFixed(6)},${disp[i].toFixed(4)}\n`;
+  }
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (sorModel.fileName || 'trace').replace(/\.sor$/i, '') + '.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('Data kurva diekspor ke CSV');
+}
+
+function printReport() {
+  drawTrace();
+  setTimeout(() => window.print(), 120);
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+createDemoTrace();
+</script>
+</body>
+</html>
